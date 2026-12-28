@@ -15,3 +15,5 @@ def slugify(name: str) -> str:
 def is_slug(text: str) -> bool:
     """Whether the text is already a URL name (before)."""
     return bool(text) and slugify(text) == text
+
+# Used by the import script.
