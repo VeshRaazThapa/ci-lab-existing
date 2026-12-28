@@ -12,4 +12,5 @@ while IFS= read -r file; do
     fi
   done < <(grep -oE '\]\([^)]+\)' "$file" | sed -E 's/^\]\(|\)$//g' | grep -vE '^(https?:|#|mailto:)' || true)
 done < <(git ls-files '*.md')
+[[ $status -eq 0 ]] && echo "links are fine"
 exit $status
