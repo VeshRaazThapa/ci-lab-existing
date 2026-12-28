@@ -14,3 +14,9 @@ def test_slugify(name, slug):
 def test_a_name_without_letters_is_refused():
     with pytest.raises(ValueError):
         slugify("!!!")
+
+
+def test_is_slug():
+    from trail_api.slugs import is_slug
+
+    assert is_slug("ridge-walk") and not is_slug("Ridge Walk") and not is_slug("")
