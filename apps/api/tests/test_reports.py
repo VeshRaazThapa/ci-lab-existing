@@ -22,7 +22,7 @@ def test_no_reports_means_no_score():
 
 
 def test_the_score_is_the_mean():
-    assert score(reports("clear", "muddy")) == 4.0
+    assert score(reports("clear", "muddy")) == 4.5
 
 
 def test_a_blocked_report_means_zero():

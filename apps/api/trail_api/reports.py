@@ -26,4 +26,4 @@ def score(reports: list[Report]) -> float | None:
         return None
     if any(report.condition == "blocked" for report in recent):
         return 0.0
-    return round(sum(CONDITIONS[report.condition] for report in recent) / len(recent), 1)
+    return round(sum(CONDITIONS[report.condition] for report in recent) / len(recent), 0)
