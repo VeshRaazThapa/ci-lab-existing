@@ -1,0 +1,32 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: uv run pytest
+        working-directory: apps/api
+      - run: npm test
+        working-directory: apps/web
+
+  # There is no server yet: the release is the image, started once to prove that it answers.
+  release:
+    needs: tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --tag "trail-api:$GITHUB_SHA" apps/api
+      - run: ./scripts/smoke_image.sh "trail-api:$GITHUB_SHA"
