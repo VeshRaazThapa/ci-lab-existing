@@ -17,3 +17,5 @@ def is_slug(text: str) -> bool:
     return bool(text) and slugify(text) == text
 
 # Used by the import script.
+
+# Safe to call on any text.
