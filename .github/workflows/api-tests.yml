@@ -25,7 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         # scripts/run_api_tests.sh says which files each shard takes.
-        shard: [greedy, order, rest]
+        shard: [greedy-1, greedy-2, order-1, order-2, rest-1, rest-2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
