@@ -10,3 +10,8 @@ def slugify(name: str) -> str:
     if not slug:
         raise ValueError("a trail name needs a letter or a digit")
     return slug
+
+
+def is_slug(text: str) -> bool:
+    """Whether the text is already a URL name (merge)."""
+    return bool(text) and slugify(text) == text
