@@ -46,3 +46,13 @@ def test_a_long_note_is_refused():
 @pytest.mark.parametrize("note", ["   ", " \t\n"])
 def test_a_blank_note_is_stored_empty(note):
     assert Report("ridge-walk", "clear", note).note == ""
+
+
+def test_a_note_with_text_keeps_its_spaces():
+    note = "  ice by the bridge  "
+    assert Report("ridge-walk", "icy", note).note == note
+
+
+def test_a_long_blank_note_is_refused():
+    with pytest.raises(ValueError, match="longer than"):
+        Report("ridge-walk", "clear", " " * (MAX_NOTE_LENGTH + 1))
