@@ -1,0 +1,23 @@
+---
+date: 2026-12-29
+status: accepted
+bead: tr-sta
+---
+# Related tests come from testmon and vitest, and untested drafts fail the gate
+
+**Context** — Pull requests waited on the whole API test run, mostly slow route-planner tests. The
+CI decisions in `docs/ARCHITECTURE.md`, section 5, ask for related tests only, parallel jobs and no
+code checks on drafts.
+
+**Decision** — The API uses `pytest-testmon` and the web app `vitest --changed`.
+`scripts/changed_areas.sh` asks for a full suite when a changed file can't be traced. The API tests
+run in three jobs, split by file, each with its own testmon record. `ci-gate` fails on a draft that
+changes API or web code.
+
+**Rejected alternatives** — Running every API test on each pull request, split across jobs: it
+drops the related-tests choice. A green `ci-gate` on drafts: it would still count on the same commit
+after "Ready for review", until the new run reached the gate.
+
+**Consequences** — A test that reads a file as data needs a rule in `changed_areas.sh`, as
+`reportLimits.json` has. Without a testmon record every test runs. New test files join the third
+job, so the jobs can drift out of balance. Drafts that change code show a failed check.

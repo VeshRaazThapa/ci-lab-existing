@@ -1,0 +1,47 @@
+name: cd-develop
+
+# After a merge into develop. Nothing is deployed: there is no server yet.
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+# No concurrency group: each merge checks its own changes, so no run replaces another.
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.areas.outputs.api }}
+      web: ${{ steps.areas.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: areas
+        env:
+          BASE: ${{ github.event.before }}
+        run: git diff --name-status --no-renames "$BASE...HEAD" | ./scripts/changed_areas.sh | tee -a "$GITHUB_OUTPUT"
+
+  api-tests:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    uses: ./.github/workflows/api-tests.yml
+    with:
+      suite: full
+      coverage: true
+
+  # The browser tests use the web app and the API together, so a change to either runs them all.
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: npm ci && npx playwright install --with-deps chromium && npm test
+        working-directory: e2e
