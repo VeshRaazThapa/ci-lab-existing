@@ -1,4 +1,9 @@
 {
   "maxNoteLength": 500,
-  "conditions": ["clear", "muddy", "icy", "blocked"]
+  "conditions": [
+    "clear",
+    "muddy",
+    "icy",
+    "blocked"
+  ]
 }
