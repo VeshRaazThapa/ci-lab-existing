@@ -16,8 +16,8 @@ runs without testmon. `ci-gate` fails on a draft that
 changes API or web code.
 
 **Rejected alternatives** — Running every API test on each pull request, split across jobs: it
-drops the related-tests choice. A green `ci-gate` on drafts: it would still count on the same commit
-after "Ready for review", until the new run reached the gate.
+drops the related-tests choice. A green `ci-gate` on drafts: an
+untested draft would look the same as a tested pull request.
 
 **Consequences** — A test that reads a file as data needs a rule in `changed_areas.sh`, as
 `reportLimits.json` and the example reports have. A test that only compares imported values, without

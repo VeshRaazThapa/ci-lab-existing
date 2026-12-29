@@ -14,12 +14,14 @@ case $shard in
   *) echo "unknown shard: $shard" >&2; exit 2 ;;
 esac
 
-options=(--testmon-noselect)
+options=(--testmon-noselect) limits=0
 if [[ $suite == related ]]; then
   options=(--testmon)
   # testmon picks tests by the code they run. This one only compares imported constants (INV-2), so
   # testmon never picks it when they change.
-  [[ $shard != rest ]] || uv run pytest tests/test_client_limits.py
+  # A failure here is reported at the end, so that the other related tests still run.
+  [[ $shard != rest ]] || uv run pytest tests/test_client_limits.py || limits=$?
 fi
 [[ $coverage != true ]] || options+=(--cov --cov-report=)
 uv run pytest "${files[@]}" "${options[@]}"
+exit "$limits"

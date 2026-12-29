@@ -97,7 +97,7 @@ Versions are those in the lock files.
   runners are free.
 - When: `ci.yml` runs on every pull request into `develop` or `main`, and again when the pull
   request is edited, so that a change of base branch is checked. A new title or description repeats
-  the run without cancelling the earlier one. `cd-develop.yml` runs after a merge
+  the run and cancels the earlier one, as a new push does. `cd-develop.yml` runs after a merge
   into `develop`. `deploy.yml` runs on a push to `main`.
 - Areas: `scripts/changed_areas.sh` sorts the changed files into API and web and picks each area's
   suite. Docs-only and `.beads` changes run no area. Shared and unknown files run both.
@@ -112,7 +112,7 @@ Versions are those in the lock files.
 - Every pull request, drafts included: the secret, migration, link and whitespace checks, and the
   tests of `changed_areas.sh` and `run_api_tests.sh`.
 - Drafts run nothing else. On a draft that changes API or web code, `ci-gate` fails until it is
-  marked ready, so that a green result never stands for untested code.
+  marked ready, so that an untested draft can't pass for a tested pull request.
 - API tests run in three parallel jobs (`api-tests.yml`): the two `greedy` and `order`
   route-planner files get one each, and every other file shares the third.
 - `pytest-testmon`'s record of which code each test ran is saved after a merge into `develop`.
@@ -122,7 +122,8 @@ Versions are those in the lock files.
 - Pull requests into `main`: every check of both areas, full suites and coverage, whatever changed.
 - After a merge into `develop`: lint and types of each changed area, the web tests if the web app or
   `e2e` changed, all API tests and the coverage check if the API changed, and the browser tests if
-  any of those changed. The API image check does not run there. Nothing reports a failure beyond the
+  any of those changed. A change to the API also checks the migration numbers. The API image
+  check does not run there. Nothing reports a failure beyond the
   run itself.
 - Merging: `ci-gate` is a required check on `develop` and `main`. A branch need not be up to date.
 - Pull requests into other branches, such as epic branches, run no CI.
@@ -134,7 +135,7 @@ Versions are those in the lock files.
 **CI decisions** (2026-12-29), built the same day.
 - Drafts: lint, type and unit checks run only when a pull request is ready for review. The web
   build and the API image check are skipped too; a draft runs only the secret, migration, link and
-  whitespace checks.
+  whitespace checks, and the tests of `changed_areas.sh` and `run_api_tests.sh`.
 - Unit tests: a pull request runs only the tests related to its changed files. All tests run before
   a release. The API uses `pytest-testmon` for this; the full suite runs for data files it can't
   trace and until `develop` has a first record.

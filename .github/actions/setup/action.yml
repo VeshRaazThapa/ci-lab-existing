@@ -7,6 +7,9 @@ inputs:
   web:
     description: Set up Node and the web app's dependencies
     default: "true"
+  e2e:
+    description: The job also installs the browser tests' packages, so it keeps a cache of its own
+    default: "false"
 runs:
   using: composite
   steps:
@@ -23,8 +26,11 @@ runs:
         path: |
           ~/.npm
           ~/.cache/uv
-        key: deps-${{ runner.os }}-${{ github.job }}-${{ inputs.api }}-${{ inputs.web }}-${{ hashFiles('apps/api/uv.lock', 'apps/web/package-lock.json') }}
-        restore-keys: deps-${{ runner.os }}-${{ github.job }}-${{ inputs.api }}-${{ inputs.web }}-
+        key: deps-${{ runner.os }}-${{ inputs.api }}-${{ inputs.web }}-${{ inputs.e2e }}-${{ hashFiles('apps/api/uv.lock', 'apps/web/package-lock.json', 'e2e/package-lock.json') }}
+        # Failing its own, a job takes a cache that holds both areas.
+        restore-keys: |
+          deps-${{ runner.os }}-${{ inputs.api }}-${{ inputs.web }}-${{ inputs.e2e }}-
+          deps-${{ runner.os }}-true-true-
     - if: inputs.api == 'true'
       run: uv sync --locked
       shell: bash

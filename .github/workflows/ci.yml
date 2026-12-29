@@ -12,11 +12,9 @@ on:
 permissions:
   contents: read
 
-# An edit of the title or description gets its own group, so it cancels no run.
+# A new push or edit cancels this pull request's older run; the newest one runs every check.
 concurrency:
-  group: >-
-    ci-${{ github.event.pull_request.number }}-${{
-    github.event.action == 'edited' && !github.event.changes.base && github.run_id || 'checks' }}
+  group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -33,6 +31,8 @@ jobs:
         with:
           fetch-depth: 0
       - id: areas
+        # With bash named, pipefail is on: tee must not hide a failure.
+        shell: bash
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         # A release pull request runs every check of both areas, whatever changed.
@@ -140,8 +140,7 @@ jobs:
               *) exit 1 ;;
             esac
           done
-      # A green result here would still count after "Ready for review", until the new run gets
-      # this far, so an untested draft must not have one.
+      # An untested draft shows red, so that it can't pass for a tested pull request.
       - if: github.event.pull_request.draft && (needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true')
         run: |
           echo "Draft: code checks have not run. Mark the pull request ready for review."
