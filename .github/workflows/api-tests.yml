@@ -9,7 +9,7 @@ on:
         type: string
         required: true
       coverage:
-        description: Check the 90% gate. Needs suite full.
+        description: Check the 95% gate. Needs suite full.
         type: boolean
         required: true
 
@@ -73,5 +73,5 @@ jobs:
           pattern: coverage-*
           path: apps/api
           merge-multiple: true
-      - run: uv run coverage combine && uv run coverage report --show-missing --fail-under=90
+      - run: uv run coverage combine && uv run coverage report --show-missing --fail-under=95
         working-directory: apps/api

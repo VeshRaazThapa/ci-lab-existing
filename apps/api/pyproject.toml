@@ -21,6 +21,10 @@ testpaths = ["tests"]
 [tool.coverage.run]
 source = ["trail_api"]
 
+[tool.coverage.report]
+# Without it the total is rounded to a whole number, and 94.6% passes a 95% gate.
+precision = 2
+
 [tool.ruff]
 line-length = 100
 

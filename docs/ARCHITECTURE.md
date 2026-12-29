@@ -120,7 +120,7 @@ Versions are those in the lock files.
   test moves no other one. A change to a test file reruns that file's tests.
 - `pytest-testmon`'s record of which code each test ran is saved after a merge into `develop`.
   Without a record (the first runs, or an expired cache) every test runs.
-- Coverage: the API must stay at 90% or more, checked after a merge into `develop` that changes it
+- Coverage: the API must stay at 95% or more, checked after a merge into `develop` that changes it
   and on pull requests into `main`. The web app has no gate.
 - Pull requests into `main`: every check of both areas, full suites and coverage, whatever changed.
 - After a merge into `develop`: lint and types of each changed area, the web tests if the web app or
@@ -147,8 +147,11 @@ Versions are those in the lock files.
   a release. The API uses `pytest-testmon` for this; the full suite runs for data files it can't
   trace and until `develop` has a first record.
 - Slow API tests: they stay on GitHub-hosted runners, split across parallel jobs.
-- Coverage: after a merge into `develop`, all API tests and the 90% check run. They no longer run
-  on every pull request, so a drop shows only after the merge.
+- Coverage: after a merge into `develop`, all API tests and the 95% check run. They do not run on
+  every pull request, so a drop on a pull request into `develop` shows only after the merge.
+- Coverage minimum (the project owner's decision): raised from 90% to 95%, checked in the same two
+  places as before and not on every pull request. The total is compared to two decimals
+  (`apps/api/pyproject.toml`), so 94.99% fails.
 - Pull requests into `main`: every check of both areas runs, without browser tests.
 - Browser tests: they run after a merge into `develop`, only for the areas that changed. Both tests
   run when API, web or `e2e` code changed, none for docs only; the tests are not tagged by area.
