@@ -1,12 +1,24 @@
 name: Set up
-description: Install Python, Node and every dependency
+description: Install Python, Node and their dependencies
+inputs:
+  api:
+    description: Set up Python and the API's dependencies
+    default: "true"
+  web:
+    description: Set up Node and the web app's dependencies
+    default: "true"
+  e2e:
+    description: The job also installs the browser tests' packages, so it keeps a cache of its own
+    default: "false"
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+    - if: inputs.web == 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
-    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+    - if: inputs.api == 'true'
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         enable-cache: false
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -14,11 +26,16 @@ runs:
         path: |
           ~/.npm
           ~/.cache/uv
-        key: deps-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
-        restore-keys: deps-${{ runner.os }}-${{ github.job }}-
-    - run: uv sync --locked
+        key: deps-${{ runner.os }}-${{ inputs.api }}-${{ inputs.web }}-${{ inputs.e2e }}-${{ hashFiles('apps/api/uv.lock', 'apps/web/package-lock.json', 'e2e/package-lock.json') }}
+        # Failing its own, a job takes a cache that holds both areas.
+        restore-keys: |
+          deps-${{ runner.os }}-${{ inputs.api }}-${{ inputs.web }}-${{ inputs.e2e }}-
+          deps-${{ runner.os }}-true-true-
+    - if: inputs.api == 'true'
+      run: uv sync --locked
       shell: bash
       working-directory: apps/api
-    - run: npm ci
+    - if: inputs.web == 'true'
+      run: npm ci
       shell: bash
       working-directory: apps/web

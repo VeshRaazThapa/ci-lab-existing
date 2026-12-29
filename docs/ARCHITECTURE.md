@@ -93,48 +93,86 @@ Versions are those in the lock files.
 - [Data stays in memory for now, and PostgreSQL will replace it](decisions/2026-12-29-postgresql-later.md)
 
 **CI** (as it is today)
-- Provider: GitHub Actions, on GitHub-hosted runners except the nightly run. The repo is public,
-  so standard hosted runners are free.
-- When: `ci.yml` runs on every pull request into `develop` or `main`, drafts included, and on
-  every push to those branches.
-- What: `scripts/changed_areas.sh` sorts the changed files into API and web. A change to either
-  runs lint, types and the full unit tests of both; the web build and the API image run only for
-  their own area. Docs-only changes skip all of these. Every pull request also runs the secret,
-  migration, link and whitespace checks.
-- Time (runs up to 2026-12-28): 8 to 15 minutes for a pull request that runs the tests, about
-  17 seconds for a docs-only one. Nearly all of it is `api-tests`, mostly 64 route-planner tests
-  at 19 waypoints, run one after another.
-- Coverage: the API must stay at 90% or more, checked in `api-tests`. The web app has no gate.
+- Provider: GitHub Actions, on GitHub-hosted runners. The repo is public, so standard hosted
+  runners are free.
+- When: `ci.yml` runs on every pull request into `develop` or `main`, and again when the pull
+  request is edited, so that a change of base branch is checked. A new title or description repeats
+  the run and cancels the earlier one, as a new push does. `cd-develop.yml` runs after a merge
+  into `develop`. `deploy.yml` runs on a push to `main`.
+- Areas: `scripts/changed_areas.sh` sorts the changed files into API and web and picks each area's
+  suite. Docs-only and `.beads` changes run no area. Shared and unknown files run both.
+- Pull requests into `develop`: lint and types for the whole area, the API image check, the web
+  build, and the tests related to the changed files (`pytest-testmon`, `vitest --changed`). An
+  area runs its full suite when a file changed that the selector can't trace: anything but its own
+  source and test code, a removed file, `conftest.py` or `__init__.py`. A change to `reportLimits.json` or to the example
+  reports (`apps/api/tests/fixtures/reports.json`) runs both areas in full, because a test of the
+  other area reads it.
+- `test_client_limits.py` runs on every API test run. It only compares imported constants, so
+  `pytest-testmon` can't tell that it depends on them.
+- Every pull request, drafts included: the secret, migration, link and whitespace checks, and the
+  tests of `changed_areas.sh` and `run_api_tests.sh`.
+- Drafts run nothing else. On a draft that changes API or web code, `ci-gate` fails until it is
+  marked ready, so that an untested draft doesn't look tested.
+- API tests run in six parallel jobs (`api-tests.yml`, `run_api_tests.sh`): the `greedy` and
+  `order` route-planner files and the rest of the tests, each group split into two halves
+  (`apps/api/tests/conftest.py`): a seeded test goes by its seed, any other by its name, so adding a
+  test moves no other one. A change to a test file reruns that file's tests.
+- `pytest-testmon`'s record of which code each test ran is saved after a merge into `develop`.
+  Without a record (the first runs, or an expired cache) every test runs.
+- Coverage: the API must stay at 90% or more, checked after a merge into `develop` that changes it
+  and on pull requests into `main`. The web app has no gate.
+- Pull requests into `main`: every check of both areas, full suites and coverage, whatever changed.
+- After a merge into `develop`: lint and types of each changed area, the web tests if the web app or
+  `e2e` changed, all API tests and the coverage check if the API changed, and the browser tests if
+  any of those changed. A change to the API also checks the migration numbers. The API image
+  check does not run there. Nothing reports a failure beyond the
+  run itself.
 - Merging: `ci-gate` is a required check on `develop` and `main`. A branch need not be up to date.
-- Pull requests into `main` get the same checks as those into `develop`, by changed area.
 - Pull requests into other branches, such as epic branches, run no CI.
-- Permissions: `ci.yml` asks for `write-all`, though its jobs only read. Its `changes` job also puts
-  the pull request title straight into a shell command, so a crafted title can run code there. For
-  a branch in this repo, that code gets a token with write access.
-- Browser tests: only in `nightly.yml`, daily at 20:30 UTC, on a self-hosted runner labelled
-  `trail-nightly`. No such runner is registered, so they have never run in CI. Nothing reports
-  a failure beyond the workflow run itself.
+- Permissions: read-only in every workflow.
 - Release: a push to `main` starts `deploy.yml`, which runs the API and web tests in full, then
   builds the API image and checks that it answers. The image is not published, and there is no
   server.
 
-**CI decisions** (2026-12-29). The list above stays true until the workflows change.
-- Drafts: lint, type and unit checks run only when a pull request is ready for review. Not built yet.
+**CI decisions** (2026-12-29), built the same day.
+- Drafts: lint, type and unit checks run only when a pull request is ready for review. The web
+  build and the API image check are skipped too; a draft runs only the secret, migration, link and
+  whitespace checks, and the tests of `changed_areas.sh` and `run_api_tests.sh`.
 - Unit tests: a pull request runs only the tests related to its changed files. All tests run before
-  a release. Not built yet: today a pull request runs all of them.
-- Slow API tests: they stay on GitHub-hosted runners, split across parallel jobs. Not built yet.
+  a release. The API uses `pytest-testmon` for this; the full suite runs for data files it can't
+  trace and until `develop` has a first record.
+- Slow API tests: they stay on GitHub-hosted runners, split across parallel jobs.
 - Coverage: after a merge into `develop`, all API tests and the 90% check run. They no longer run
-  on every pull request, so a drop shows only after the merge. Not built yet.
-- Pull requests into `main`: every check of both areas runs, without browser tests. Not built yet.
-- Browser tests: they run after a merge into `develop`, only for the areas that changed. Not built yet.
-- Nightly run: none. `nightly.yml` is to be removed. Not done yet.
+  on every pull request, so a drop shows only after the merge.
+- Pull requests into `main`: every check of both areas runs, without browser tests.
+- Browser tests: they run after a merge into `develop`, only for the areas that changed. Both tests
+  run when API, web or `e2e` code changed, none for docs only; the tests are not tagged by area.
+- Push to `main`: `ci.yml` no longer runs there. `deploy.yml` stays as it was.
+- Nightly run: none. `nightly.yml` is removed.
 - Gap that follows: no planned run always covers all browser tests. Runs after a merge cover only the
   changed areas, and pull requests into `main` skip browser tests.
-- Pull requests into epic branches run no CI. This is how it works today.
-- Deploys: set up later, after a server is chosen. Releases work as today until then.
+- Pull requests into epic branches run no CI.
+- Deploys: set up later, after a server is chosen. Releases work as before until then.
 - Security: the permissions and the pull request title in `ci.yml` are fixed together with these
-  CI changes, not separately. Not built yet.
-- Merging: failed checks keep blocking a merge into `develop`. This is how it works today.
+  CI changes, not separately.
+- Merging: failed checks keep blocking a merge into `develop`.
+- Edited pull requests (the project owner's decision): a new title or description repeats the pull
+  request's checks, at the cost of one extra CI run per edit. The rulesets stay unchanged; `main`
+  gets no required check of its own.
+- API image after a merge (the project owner's decision): `cd-develop.yml` does not build or
+  smoke-test the API image, because the pull request and the release already build it.
+- Draft gate (the team lead's call, not the project owner's, who may reverse it): `ci-gate` fails on
+  a draft that changes API or web code and says the code is untested. Docs-only drafts pass. It is
+  there for visibility, and as a safeguard for a case not tried: whether a green draft result would
+  still count just after "Ready for review".
+- Six test jobs (the team lead's call, not the project owner's): each group of slow API tests is
+  split in two by seed, to shorten the wait on pull requests. The test files stay as they are.
+- Checks after a merge (the team lead's call, not the project owner's): lint, types and web tests
+  run there for the changed areas, as the push run did before, so that two pull requests can't
+  break `develop` together unnoticed.
+
+**Decision records for CI**
+- [Related tests come from testmon and vitest, and untested drafts fail the gate](decisions/2026-12-29-ci-test-selection.md)
 
 ## 6. Data model
 A trail has many reports. A report belongs to one trail and never changes.
@@ -188,5 +226,3 @@ None planned: `docs/specs/` has no stubs. What exists is described in section 4.
 The project owner accepted these as open on 2026-12-29 and decides each of them; no dates are set.
 
 - When PostgreSQL replaces the in-memory store, and which version.
-- Known risk, open until the CI changes are made: `ci.yml` runs the pull request title as part of a
-  shell command, with a token that can write (section 5).

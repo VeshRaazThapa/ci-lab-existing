@@ -1,0 +1,77 @@
+name: api-tests
+
+# Called by ci.yml and cd-develop.yml.
+on:
+  workflow_call:
+    inputs:
+      suite:
+        description: related (tests that use the changed code) or full
+        type: string
+        required: true
+      coverage:
+        description: Check the 90% gate. Needs suite full.
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # scripts/run_api_tests.sh says which files each shard takes.
+        shard: [greedy-1, greedy-2, order-1, order-2, rest-1, rest-2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          web: "false"
+      # testmon's record of the code each test ran. Saved after a merge into develop; without one,
+      # every test runs.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/api/.testmondata
+          key: testmon-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: testmon-${{ matrix.shard }}-
+      - env:
+          SHARD: ${{ matrix.shard }}
+          SUITE: ${{ inputs.suite }}
+          COVERAGE: ${{ inputs.coverage }}
+          COVERAGE_FILE: .coverage.${{ matrix.shard }}
+        run: ./scripts/run_api_tests.sh "$SHARD" "$SUITE" "$COVERAGE"
+      - if: github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/api/.testmondata
+          key: testmon-${{ matrix.shard }}-${{ github.sha }}
+      - if: inputs.coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ matrix.shard }}
+          path: apps/api/.coverage.${{ matrix.shard }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  coverage:
+    needs: test
+    if: inputs.coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          web: "false"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-*
+          path: apps/api
+          merge-multiple: true
+      - run: uv run coverage combine && uv run coverage report --show-missing --fail-under=90
+        working-directory: apps/api
