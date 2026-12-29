@@ -7,6 +7,8 @@ on:
     - cron: "30 20 * * *"
   workflow_dispatch:
   workflow_call:
+  push:
+    branches: [feat/tr-901-nightly-browser-tests]
 
 permissions:
   contents: read
