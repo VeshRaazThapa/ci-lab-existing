@@ -95,17 +95,21 @@ Versions are those in the lock files.
 **CI** (as it is today)
 - Provider: GitHub Actions, on GitHub-hosted runners. The repo is public, so standard hosted
   runners are free.
-- When: `ci.yml` runs on every pull request into `develop` or `main`. `cd-develop.yml` runs after
-  a merge into `develop`. `deploy.yml` runs on a push to `main`.
+- When: `ci.yml` runs on every pull request into `develop` or `main`, and again when its base
+  branch changes. Editing a title or description runs nothing. `cd-develop.yml` runs after a merge
+  into `develop`. `deploy.yml` runs on a push to `main`.
 - Areas: `scripts/changed_areas.sh` sorts the changed files into API and web and picks each area's
   suite. Docs-only and `.beads` changes run no area. Shared and unknown files run both.
 - Pull requests into `develop`: lint and types for the whole area, the API image check, the web
   build, and the tests related to the changed files (`pytest-testmon`, `vitest --changed`). An
   area runs its full suite when a file changed that the selector can't trace: anything but its own
-  source and test code, or a removed file. A change to `reportLimits.json` runs both areas in full,
-  because an API test reads it.
+  source and test code, or a removed file. A change to `reportLimits.json` or to the example
+  reports (`apps/api/tests/fixtures/reports.json`) runs both areas in full, because a test of the
+  other area reads it.
+- `test_client_limits.py` runs on every API test run. It only compares imported constants, so
+  `pytest-testmon` can't tell that it depends on them.
 - Every pull request, drafts included: the secret, migration, link and whitespace checks, and the
-  tests of `changed_areas.sh`.
+  tests of `changed_areas.sh` and `run_api_tests.sh`.
 - Drafts run nothing else. On a draft that changes API or web code, `ci-gate` fails until it is
   marked ready, so that a green result never stands for untested code.
 - API tests run in three parallel jobs (`api-tests.yml`): the two `greedy` and `order`
@@ -115,8 +119,10 @@ Versions are those in the lock files.
 - Coverage: the API must stay at 90% or more, checked after a merge into `develop` that changes it
   and on pull requests into `main`. The web app has no gate.
 - Pull requests into `main`: every check of both areas, full suites and coverage, whatever changed.
-- After a merge into `develop`: all API tests and the coverage check if the API changed; the browser
-  tests if the API, the web app or `e2e` changed. Nothing reports a failure beyond the run itself.
+- After a merge into `develop`: lint and types of each changed area, the web tests if the web app or
+  `e2e` changed, all API tests and the coverage check if the API changed, and the browser tests if
+  any of those changed. The API image check does not run there. Nothing reports a failure beyond the
+  run itself.
 - Merging: `ci-gate` is a required check on `develop` and `main`. A branch need not be up to date.
 - Pull requests into other branches, such as epic branches, run no CI.
 - Permissions: read-only in every workflow.
@@ -148,6 +154,9 @@ Versions are those in the lock files.
 - Merging: failed checks keep blocking a merge into `develop`.
 - Draft gate (the team lead's call, not the project owner's, who may reverse it): `ci-gate` fails on
   a draft that changes API or web code and says the code is untested. Docs-only drafts pass.
+- Checks after a merge (the team lead's call, not the project owner's): lint, types and web tests
+  run there for the changed areas, as the push run did before, so that two pull requests can't
+  break `develop` together unnoticed.
 
 **Decision records for CI**
 - [Related tests come from testmon and vitest, and untested drafts fail the gate](decisions/2026-12-29-ci-test-selection.md)

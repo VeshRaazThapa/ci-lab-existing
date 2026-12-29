@@ -20,7 +20,7 @@
   image and checks that it answers. The image is not published.
 - CI: a pull request into `develop` runs the tests related to its changes; drafts run only the repo
   checks. A release pull request runs everything except browser tests. After a merge into `develop`:
-  all API tests with the 90% check, and the browser tests. A failed `ci-gate` blocks the merge.
+  lint, types, web tests, all API tests with the 90% check, and the browser tests. A failed `ci-gate` blocks the merge.
   Details: `docs/ARCHITECTURE.md`, section 5.
 - **CI folders:** a new top-level folder starts every area's CI. If only one area needs it, add it
   to `scripts/changed_areas.sh` and its tests. Invoke `ci-pipeline-design` before editing a
