@@ -95,8 +95,9 @@ Versions are those in the lock files.
 **CI** (as it is today)
 - Provider: GitHub Actions, on GitHub-hosted runners. The repo is public, so standard hosted
   runners are free.
-- When: `ci.yml` runs on every pull request into `develop` or `main`, and again when its base
-  branch changes. Editing a title or description runs nothing. `cd-develop.yml` runs after a merge
+- When: `ci.yml` runs on every pull request into `develop` or `main`, and again when the pull
+  request is edited, so that a change of base branch is checked. A new title or description repeats
+  the run without cancelling the earlier one. `cd-develop.yml` runs after a merge
   into `develop`. `deploy.yml` runs on a push to `main`.
 - Areas: `scripts/changed_areas.sh` sorts the changed files into API and web and picks each area's
   suite. Docs-only and `.beads` changes run no area. Shared and unknown files run both.
