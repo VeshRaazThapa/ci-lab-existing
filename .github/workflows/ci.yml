@@ -1,148 +1,134 @@
 name: ci
 
+# Checks for pull requests. After a merge into develop, cd-develop.yml runs; a release, deploy.yml.
 on:
   pull_request:
     branches: [develop, main]
-  push:
-    branches: [develop, main]
+    # "edited" is here for a change of base branch, which changes what must run. A new title or
+    # description runs the checks again too: GitHub waits for "ci-gate" from the latest run on a
+    # commit, so a run without it blocks the merge.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
-permissions: write-all
+permissions:
+  contents: read
 
+# A new push or edit cancels this pull request's older run; the newest one runs every check.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   changes:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       api: ${{ steps.areas.outputs.api }}
       web: ${{ steps.areas.outputs.web }}
+      api_suite: ${{ steps.areas.outputs.api_suite }}
+      web_suite: ${{ steps.areas.outputs.web_suite }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Show what is being checked
-        if: github.event_name == 'pull_request'
-        run: echo "Checking ${{ github.event.pull_request.title }}"
       - id: areas
+        # With bash named, pipefail is on: tee must not hide a failure.
+        shell: bash
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: git diff --name-only "$BASE...HEAD" | ./scripts/changed_areas.sh | tee -a "$GITHUB_OUTPUT"
+          BASE: ${{ github.event.pull_request.base.sha }}
+        # A release pull request runs every check of both areas, whatever changed.
+        run: |
+          if [[ $GITHUB_BASE_REF == main ]]; then
+            printf 'api=true\nweb=true\napi_suite=full\nweb_suite=full\n'
+          else
+            git diff --name-status --no-renames "$BASE...HEAD" | ./scripts/changed_areas.sh
+          fi | tee -a "$GITHUB_OUTPUT"
 
-  lint:
-    needs: changes
-    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
+  # Cheap, so they run on every pull request, drafts included.
+  repo-checks:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Secrets
+        run: ./scripts/check_secrets.sh
+      - name: Migration numbers
+        if: ${{ !cancelled() }}
+        run: ./scripts/check_migrations.sh numbers
+      - name: Merged migrations unchanged
+        if: ${{ !cancelled() }}
+        run: ./scripts/check_migrations.sh merged "origin/$GITHUB_BASE_REF"
+      - name: Documentation links
+        if: ${{ !cancelled() }}
+        run: ./scripts/check_docs.sh
+      - name: Whitespace
+        if: ${{ !cancelled() }}
+        run: ./scripts/check_whitespace.sh
+      - name: Changed-area rules
+        if: ${{ !cancelled() }}
+        run: ./scripts/test_changed_areas.sh
+      - name: API shard rules
+        if: ${{ !cancelled() }}
+        run: ./scripts/test_run_api_tests.sh
+
+  api-checks:
+    needs: changes
+    if: needs.changes.outputs.api == 'true' && !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+        with:
+          web: "false"
       - run: uv run ruff check . && uv run ruff format --check . && uv run mypy
         working-directory: apps/api
-      - run: npm run lint && npm run typecheck
-        working-directory: apps/web
-
-  api-tests:
-    needs: changes
-    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=90
-        working-directory: apps/api
-
-  web-tests:
-    needs: changes
-    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: npm test
-        working-directory: apps/web
-
-  web-build:
-    needs: changes
-    if: needs.changes.outputs.web == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: npm run build
-        working-directory: apps/web
-
-  api-image:
-    needs: changes
-    if: needs.changes.outputs.api == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: docker/setup-buildx-action@v4
       - run: docker build --tag trail-api:ci apps/api
       - run: ./scripts/smoke_image.sh trail-api:ci
 
-  secrets:
-    runs-on: ubuntu-24.04
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - run: ./scripts/check_secrets.sh
+  api-tests:
+    needs: changes
+    if: needs.changes.outputs.api == 'true' && !github.event.pull_request.draft
+    uses: ./.github/workflows/api-tests.yml
+    with:
+      suite: ${{ needs.changes.outputs.api_suite }}
+      coverage: ${{ github.base_ref == 'main' }}
 
-  migration-numbers:
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true' && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
-    if: github.event_name == 'pull_request'
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # vitest --changed compares with the base commit.
           fetch-depth: 0
-      - run: ./scripts/check_migrations.sh numbers
-
-  migrations-merged:
-    runs-on: ubuntu-24.04
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
         with:
-          fetch-depth: 0
-      - run: ./scripts/check_migrations.sh merged "origin/$GITHUB_BASE_REF"
-
-  docs-links:
-    runs-on: ubuntu-24.04
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - run: ./scripts/check_docs.sh
-
-  whitespace:
-    runs-on: ubuntu-24.04
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - run: ./scripts/check_whitespace.sh
+          api: "false"
+      - run: npm run lint && npm run typecheck
+        working-directory: apps/web
+      - env:
+          SUITE: ${{ needs.changes.outputs.web_suite }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ $SUITE == related ]]; then
+            npm test -- --changed "$BASE" --passWithNoTests
+          else
+            npm test
+          fi
+        working-directory: apps/web
+      - run: npm run build
+        working-directory: apps/web
 
   # Required by the rulesets of develop and main.
   ci-gate:
     if: always()
-    needs:
-      - changes
-      - lint
-      - api-tests
-      - web-tests
-      - web-build
-      - api-image
-      - secrets
-      - migration-numbers
-      - migrations-merged
-      - docs-links
-      - whitespace
+    needs: [changes, repo-checks, api-checks, api-tests, web]
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
@@ -154,3 +140,9 @@ jobs:
               *) exit 1 ;;
             esac
           done
+      # An untested draft shows red, so that it can't look tested. It also guards a case not tried
+      # here: whether a green draft result still counts just after "Ready for review".
+      - if: github.event.pull_request.draft && (needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true')
+        run: |
+          echo "Draft: code checks have not run. Mark the pull request ready for review."
+          exit 1
