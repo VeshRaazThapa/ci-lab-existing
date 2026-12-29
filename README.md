@@ -14,3 +14,5 @@ Work goes into `develop` through pull requests. A release is a pull request from
 `main`. How it is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Anyone can report a trail; there are no accounts (before).
+
+Anyone can report a trail; there are no accounts (after).
