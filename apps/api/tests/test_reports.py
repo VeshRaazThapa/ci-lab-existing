@@ -41,3 +41,8 @@ def test_an_unknown_condition_is_refused():
 def test_a_long_note_is_refused():
     with pytest.raises(ValueError, match="longer than"):
         Report("ridge-walk", "clear", "x" * (MAX_NOTE_LENGTH + 1))
+
+
+@pytest.mark.parametrize("note", ["   ", " \t\n"])
+def test_a_blank_note_is_stored_empty(note):
+    assert Report("ridge-walk", "clear", note).note == ""
