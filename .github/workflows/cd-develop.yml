@@ -26,6 +26,25 @@ jobs:
           BASE: ${{ github.event.before }}
         run: git diff --name-status --no-renames "$BASE...HEAD" | ./scripts/changed_areas.sh | tee -a "$GITHUB_OUTPUT"
 
+  # Two pull requests can each pass and still break develop together.
+  checks:
+    needs: changes
+    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          api: ${{ needs.changes.outputs.api }}
+          web: ${{ needs.changes.outputs.web }}
+      - if: needs.changes.outputs.api == 'true'
+        run: uv run ruff check . && uv run ruff format --check . && uv run mypy
+        working-directory: apps/api
+      - if: ${{ !cancelled() && needs.changes.outputs.web == 'true' }}
+        run: npm run lint && npm run typecheck && npm test
+        working-directory: apps/web
+
   api-tests:
     needs: changes
     if: needs.changes.outputs.api == 'true'

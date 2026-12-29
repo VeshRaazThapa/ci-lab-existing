@@ -4,17 +4,22 @@ name: ci
 on:
   pull_request:
     branches: [develop, main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    # "edited" is here for a change of base branch, which changes what must run.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 permissions:
   contents: read
 
+# An edit of the title or description runs nothing: its own group, so it cancels no real run.
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: >-
+    ci-${{ github.event.pull_request.number }}-${{
+    github.event.action == 'edited' && !github.event.changes.base && github.run_id || 'checks' }}
   cancel-in-progress: true
 
 jobs:
   changes:
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -39,6 +44,7 @@ jobs:
 
   # Cheap, so they run on every pull request, drafts included.
   repo-checks:
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -62,6 +68,9 @@ jobs:
       - name: Changed-area rules
         if: ${{ !cancelled() }}
         run: ./scripts/test_changed_areas.sh
+      - name: API shard rules
+        if: ${{ !cancelled() }}
+        run: ./scripts/test_run_api_tests.sh
 
   api-checks:
     needs: changes
@@ -116,6 +125,11 @@ jobs:
 
   # Required by the rulesets of develop and main.
   ci-gate:
+    # An edit that runs nothing takes another name. A green "ci-gate" from it would replace the
+    # real result.
+    name: >-
+      ${{ github.event.action == 'edited' && !github.event.changes.base
+      && 'ci-gate not needed' || 'ci-gate' }}
     if: always()
     needs: [changes, repo-checks, api-checks, api-tests, web]
     runs-on: ubuntu-24.04

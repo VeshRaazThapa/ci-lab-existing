@@ -23,8 +23,8 @@ runs:
         path: |
           ~/.npm
           ~/.cache/uv
-        key: deps-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
-        restore-keys: deps-${{ runner.os }}-${{ github.job }}-
+        key: deps-${{ runner.os }}-${{ github.job }}-${{ inputs.api }}-${{ inputs.web }}-${{ hashFiles('apps/api/uv.lock', 'apps/web/package-lock.json') }}
+        restore-keys: deps-${{ runner.os }}-${{ github.job }}-${{ inputs.api }}-${{ inputs.web }}-
     - if: inputs.api == 'true'
       run: uv sync --locked
       shell: bash

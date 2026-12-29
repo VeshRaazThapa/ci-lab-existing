@@ -9,6 +9,8 @@ while IFS=$'\t' read -r change path; do
   case $path in
     # The web form's limits. An API test reads this file, and no test selector can see that.
     apps/web/src/lib/reportLimits.json) api=true web=true api_suite=full web_suite=full ;;
+    # The example reports. A web test reads this file too.
+    apps/api/tests/fixtures/reports.json) api=true web=true api_suite=full web_suite=full ;;
     apps/api/*)
       api=true
       # Related tests are picked from the code each test ran, so only Python code can be traced.

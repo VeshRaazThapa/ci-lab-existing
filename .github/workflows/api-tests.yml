@@ -24,16 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The slow route-planner files get a shard each. "rest" takes every other file, new ones too.
-        include:
-          - shard: greedy
-            tests: tests/test_route_planner_greedy.py
-          - shard: order
-            tests: tests/test_route_planner_order.py
-          - shard: rest
-            tests: >-
-              --ignore=tests/test_route_planner_greedy.py
-              --ignore=tests/test_route_planner_order.py
+        # scripts/run_api_tests.sh says which files each shard takes.
+        shard: [greedy, order, rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -47,17 +39,11 @@ jobs:
           key: testmon-${{ matrix.shard }}-${{ github.sha }}
           restore-keys: testmon-${{ matrix.shard }}-
       - env:
+          SHARD: ${{ matrix.shard }}
           SUITE: ${{ inputs.suite }}
           COVERAGE: ${{ inputs.coverage }}
           COVERAGE_FILE: .coverage.${{ matrix.shard }}
-          TESTS: ${{ matrix.tests }}
-        run: |
-          options=(--testmon-noselect)
-          [[ $SUITE == related ]] && options=(--testmon)
-          [[ $COVERAGE == true ]] && options+=(--cov --cov-report=)
-          read -ra files <<<"$TESTS"
-          uv run pytest "${files[@]}" "${options[@]}"
-        working-directory: apps/api
+        run: ./scripts/run_api_tests.sh "$SHARD" "$SUITE" "$COVERAGE"
       - if: github.event_name == 'push'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
