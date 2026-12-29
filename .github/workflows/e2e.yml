@@ -1,0 +1,24 @@
+name: e2e
+
+# Every browser test, with no changed-area filter. Runs every night on develop (the default
+# branch) and by hand; cd-develop.yml calls it after a merge.
+on:
+  schedule:
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          e2e: "true"
+      - run: npm ci && npx playwright install --with-deps chromium && npm test
+        working-directory: e2e

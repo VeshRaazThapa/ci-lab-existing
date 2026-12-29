@@ -98,7 +98,8 @@ Versions are those in the lock files.
 - When: `ci.yml` runs on every pull request into `develop` or `main`, and again when the pull
   request is edited, so that a change of base branch is checked. A new title or description repeats
   the run and cancels the earlier one, as a new push does. `cd-develop.yml` runs after a merge
-  into `develop`. `deploy.yml` runs on a push to `main`.
+  into `develop`. `deploy.yml` runs on a push to `main`. `e2e.yml` runs every night at 20:30 UTC on
+  `develop`, the default branch, and can be started by hand.
 - Areas: `scripts/changed_areas.sh` sorts the changed files into API and web and picks each area's
   suite. Docs-only and `.beads` changes run no area. Shared and unknown files run both.
 - Pull requests into `develop`: lint and types for the whole area, the API image check, the web
@@ -127,6 +128,10 @@ Versions are those in the lock files.
   any of those changed. A change to the API also checks the migration numbers. The API image
   check does not run there. Nothing reports a failure beyond the
   run itself.
+- Nightly: `e2e.yml` runs every browser test, whatever changed, and no other tests.
+  `cd-develop.yml` calls the same file after a merge. Nothing reports a failure beyond the run and
+  GitHub's own notification. GitHub can start a scheduled run late, and turns schedules off in a
+  public repo after 60 days without activity.
 - Merging: `ci-gate` is a required check on `develop` and `main`. A branch need not be up to date.
 - Pull requests into other branches, such as epic branches, run no CI.
 - Permissions: read-only in every workflow.
@@ -148,9 +153,13 @@ Versions are those in the lock files.
 - Browser tests: they run after a merge into `develop`, only for the areas that changed. Both tests
   run when API, web or `e2e` code changed, none for docs only; the tests are not tagged by area.
 - Push to `main`: `ci.yml` no longer runs there. `deploy.yml` stays as it was.
-- Nightly run: none. `nightly.yml` is removed.
-- Gap that follows: no planned run always covers all browser tests. Runs after a merge cover only the
-  changed areas, and pull requests into `main` skip browser tests.
+- Nightly run (replaces the earlier "none" of the same day): every browser test runs each night on
+  a GitHub-hosted runner. The time, 20:30 UTC, is the team lead's call, not the project owner's.
+- Nightly failures (the project owner's decision): GitHub's own email only; no issue is opened.
+  Two limits come with it: a failed night is easy to miss, and GitHub turns schedules off after 60
+  days without repository activity.
+- Gap that remains: pull requests into `main` skip browser tests, and the nightly run does not block
+  a release.
 - Pull requests into epic branches run no CI.
 - Deploys: set up later, after a server is chosen. Releases work as before until then.
 - Security: the permissions and the pull request title in `ci.yml` are fixed together with these
