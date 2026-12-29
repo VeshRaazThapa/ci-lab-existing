@@ -146,6 +146,8 @@ Versions are those in the lock files.
 - Security: the permissions and the pull request title in `ci.yml` are fixed together with these
   CI changes, not separately.
 - Merging: failed checks keep blocking a merge into `develop`.
+- Draft gate (the team lead's call, not the project owner's, who may reverse it): `ci-gate` fails on
+  a draft that changes API or web code and says the code is untested. Docs-only drafts pass.
 
 **Decision records for CI**
 - [Related tests come from testmon and vitest, and untested drafts fail the gate](decisions/2026-12-29-ci-test-selection.md)
