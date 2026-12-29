@@ -17,6 +17,8 @@ class Report:
             raise ValueError(f"unknown condition: {self.condition}")
         if len(self.note) > MAX_NOTE_LENGTH:
             raise ValueError(f"note is longer than {MAX_NOTE_LENGTH} characters")
+        if self.note.isspace():
+            object.__setattr__(self, "note", "")  # the dataclass is frozen
 
 
 def score(reports: list[Report]) -> float | None:
