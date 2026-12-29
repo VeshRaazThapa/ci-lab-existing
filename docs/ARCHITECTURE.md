@@ -156,6 +156,8 @@ Versions are those in the lock files.
 - Edited pull requests (the project owner's decision): a new title or description repeats the pull
   request's checks, at the cost of one extra CI run per edit. The rulesets stay unchanged; `main`
   gets no required check of its own.
+- API image after a merge (the project owner's decision): `cd-develop.yml` does not build or
+  smoke-test the API image, because the pull request and the release already build it.
 - Draft gate (the team lead's call, not the project owner's, who may reverse it): `ci-gate` fails on
   a draft that changes API or web code and says the code is untested. Docs-only drafts pass.
 - Checks after a merge (the team lead's call, not the project owner's): lint, types and web tests
