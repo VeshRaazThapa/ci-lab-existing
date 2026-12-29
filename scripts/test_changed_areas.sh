@@ -24,6 +24,8 @@ check "limits the API test reads" true true full full M apps/web/src/lib/reportL
 check "API lockfile" true false full related M apps/api/uv.lock
 check "example reports the web test reads" true true full full M apps/api/tests/fixtures/reports.json
 check "other API test data" true false full related M apps/api/tests/fixtures/trails.json
+# testmon links no test to a file that only held a docstring, so it can't pick tests for it.
+check "API package file" true false full related M apps/api/trail_api/__init__.py
 check "pytest fixtures" true false full related M apps/api/tests/conftest.py
 check "removed API source" true false full related D apps/api/trail_api/slugs.py
 check "web config" false true related full M apps/web/vite.config.ts
