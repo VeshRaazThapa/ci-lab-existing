@@ -140,7 +140,8 @@ jobs:
               *) exit 1 ;;
             esac
           done
-      # An untested draft shows red, so that it can't pass for a tested pull request.
+      # An untested draft shows red, so that it can't look tested. It also guards a case not tried
+      # here: whether a green draft result still counts just after "Ready for review".
       - if: github.event.pull_request.draft && (needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true')
         run: |
           echo "Draft: code checks have not run. Mark the pull request ready for review."

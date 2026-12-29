@@ -17,7 +17,8 @@ changes API or web code.
 
 **Rejected alternatives** — Running every API test on each pull request, split across jobs: it
 drops the related-tests choice. A green `ci-gate` on drafts: an
-untested draft would look the same as a tested pull request.
+untested draft would look tested, and whether that result would still count just after "Ready for
+review" has not been tried.
 
 **Consequences** — A test that reads a file as data needs a rule in `changed_areas.sh`, as
 `reportLimits.json` and the example reports have. A test that only compares imported values, without

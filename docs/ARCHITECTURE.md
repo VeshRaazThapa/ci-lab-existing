@@ -112,7 +112,7 @@ Versions are those in the lock files.
 - Every pull request, drafts included: the secret, migration, link and whitespace checks, and the
   tests of `changed_areas.sh` and `run_api_tests.sh`.
 - Drafts run nothing else. On a draft that changes API or web code, `ci-gate` fails until it is
-  marked ready, so that an untested draft can't pass for a tested pull request.
+  marked ready, so that an untested draft doesn't look tested.
 - API tests run in six parallel jobs (`api-tests.yml`, `run_api_tests.sh`): the `greedy` and
   `order` route-planner files and the rest of the tests, each group split into two halves that take
   every other test, so new seeds and files are picked up.
@@ -161,7 +161,9 @@ Versions are those in the lock files.
 - API image after a merge (the project owner's decision): `cd-develop.yml` does not build or
   smoke-test the API image, because the pull request and the release already build it.
 - Draft gate (the team lead's call, not the project owner's, who may reverse it): `ci-gate` fails on
-  a draft that changes API or web code and says the code is untested. Docs-only drafts pass.
+  a draft that changes API or web code and says the code is untested. Docs-only drafts pass. It is
+  there for visibility, and as a safeguard for a case not tried: whether a green draft result would
+  still count just after "Ready for review".
 - Six test jobs (the team lead's call, not the project owner's): each group of slow API tests is
   split in two by seed, to shorten the wait on pull requests. The test files stay as they are.
 - Checks after a merge (the team lead's call, not the project owner's): lint, types and web tests
