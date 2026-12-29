@@ -22,7 +22,8 @@ check "web source" false true related related M apps/web/src/components/ReportFo
 check "browser test" false true related related M e2e/tests/report.spec.ts
 check "limits the API test reads" true true full full M apps/web/src/lib/reportLimits.json
 check "API lockfile" true false full related M apps/api/uv.lock
-check "API test data" true false full related M apps/api/tests/fixtures/reports.json
+check "example reports the web test reads" true true full full M apps/api/tests/fixtures/reports.json
+check "other API test data" true false full related M apps/api/tests/fixtures/trails.json
 check "pytest fixtures" true false full related M apps/api/tests/conftest.py
 check "removed API source" true false full related D apps/api/trail_api/slugs.py
 check "web config" false true related full M apps/web/vite.config.ts
