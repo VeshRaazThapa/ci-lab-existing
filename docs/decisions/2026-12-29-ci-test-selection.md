@@ -23,5 +23,6 @@ review" has not been tried.
 **Consequences** — A test that reads a file as data needs a rule in `changed_areas.sh`, as
 `reportLimits.json` and the example reports have. A test that only compares imported values, without
 running code in their module, must be added to the always-run line in `run_api_tests.sh`. Without a testmon record every test runs. New test files join the
-`rest` group, so the jobs can drift out of balance. The halves are picked with `--deselect`, so
-related runs need `--testmon-forceselect`. Drafts that change code show a failed check.
+`rest` group, so the jobs can drift out of balance. The halves are picked by a hook in
+`tests/conftest.py`, from the test alone: picking by position across files moved tests to a half whose
+testmon record lacked them, and `--deselect` matches names by prefix. Drafts that change code show a failed check.

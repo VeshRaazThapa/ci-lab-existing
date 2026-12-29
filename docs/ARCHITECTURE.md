@@ -104,7 +104,7 @@ Versions are those in the lock files.
 - Pull requests into `develop`: lint and types for the whole area, the API image check, the web
   build, and the tests related to the changed files (`pytest-testmon`, `vitest --changed`). An
   area runs its full suite when a file changed that the selector can't trace: anything but its own
-  source and test code, or a removed file. A change to `reportLimits.json` or to the example
+  source and test code, a removed file, `conftest.py` or `__init__.py`. A change to `reportLimits.json` or to the example
   reports (`apps/api/tests/fixtures/reports.json`) runs both areas in full, because a test of the
   other area reads it.
 - `test_client_limits.py` runs on every API test run. It only compares imported constants, so
@@ -114,8 +114,9 @@ Versions are those in the lock files.
 - Drafts run nothing else. On a draft that changes API or web code, `ci-gate` fails until it is
   marked ready, so that an untested draft doesn't look tested.
 - API tests run in six parallel jobs (`api-tests.yml`, `run_api_tests.sh`): the `greedy` and
-  `order` route-planner files and the rest of the tests, each group split into two halves that take
-  every other test, so new seeds and files are picked up.
+  `order` route-planner files and the rest of the tests, each group split into two halves
+  (`apps/api/tests/conftest.py`): a seeded test goes by its seed, any other by its name, so adding a
+  test moves no other one. A change to a test file reruns that file's tests.
 - `pytest-testmon`'s record of which code each test ran is saved after a merge into `develop`.
   Without a record (the first runs, or an expired cache) every test runs.
 - Coverage: the API must stay at 90% or more, checked after a merge into `develop` that changes it

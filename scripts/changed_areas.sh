@@ -15,7 +15,8 @@ while IFS=$'\t' read -r change path; do
       api=true
       # Related tests are picked from the code each test ran, so only Python code can be traced.
       case $change:$path in
-        D:* | */conftest.py) api_suite=full ;;
+        # A package file that only held a docstring is linked to no test.
+        D:* | */conftest.py | */__init__.py) api_suite=full ;;
         *:apps/api/trail_api/*.py | *:apps/api/tests/*.py) ;;
         *) api_suite=full ;;
       esac

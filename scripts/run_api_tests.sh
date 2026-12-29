@@ -16,32 +16,15 @@ case $group in
 esac
 [[ $half == [12] ]] || { echo "unknown shard: $shard" >&2; exit 2; }
 
-# A half takes every other test in collection order, so the seeds alternate and a new one is
-# picked up. The other half's tests are deselected by name.
-collect() {
-  uv run pytest -p no:testmon --collect-only -q "${files[@]}" "$@" | grep '^tests/.*::'
-}
-all=$(collect)
-keep=$(awk -v half="$half" '(NR - 1) % 2 == half - 1' <<<"$all")
-deselect=()
-while IFS= read -r id; do
-  deselect+=("--deselect=$id")
-done < <(awk -v half="$half" '(NR - 1) % 2 != half - 1' <<<"$all")
-# pytest deselects by prefix, so one name can take a longer one with it. Fail rather than skip it.
-if [[ $(collect "${deselect[@]}") != "$keep" ]]; then
-  echo "shard $shard would lose tests: a test name is a prefix of another" >&2
-  exit 1
-fi
-
 options=(--testmon-noselect) limits=0
 if [[ $suite == related ]]; then
-  # Without forceselect, testmon stops selecting as soon as a test is deselected.
-  options=(--testmon --testmon-forceselect)
+  options=(--testmon)
   # testmon picks tests by the code they run. This one only compares imported constants (INV-2), so
   # testmon never picks it when they change.
   # A failure here is reported at the end, so that the other related tests still run.
   [[ $shard != rest-1 ]] || uv run pytest tests/test_client_limits.py || limits=$?
 fi
 [[ $coverage != true ]] || options+=(--cov --cov-report=)
-uv run pytest "${files[@]}" "${deselect[@]}" "${options[@]}"
+# tests/conftest.py keeps this half of the group's tests.
+TEST_HALF=$half uv run pytest "${files[@]}" "${options[@]}"
 exit "$limits"
