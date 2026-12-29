@@ -155,6 +155,9 @@ Versions are those in the lock files.
 - Push to `main`: `ci.yml` no longer runs there. `deploy.yml` stays as it was.
 - Nightly run (replaces the earlier "none" of the same day): every browser test runs each night on
   a GitHub-hosted runner. The time, 20:30 UTC, is the team lead's call, not the project owner's.
+- Nightly failures (the project owner's decision): GitHub's own email only; no issue is opened.
+  Two limits come with it: a failed night is easy to miss, and GitHub turns schedules off after 60
+  days without repository activity.
 - Gap that remains: pull requests into `main` skip browser tests, and the nightly run does not block
   a release.
 - Pull requests into epic branches run no CI.
