@@ -11,7 +11,7 @@ code checks on drafts.
 
 **Decision** — The API uses `pytest-testmon` and the web app `vitest --changed`.
 `scripts/changed_areas.sh` asks for a full suite when a changed file can't be traced. The API tests
-run in three jobs, split by file, each with its own testmon record. `test_client_limits.py` also
+run in six jobs, three groups of files split in half by test, each with its own testmon record. `test_client_limits.py` also
 runs without testmon. `ci-gate` fails on a draft that
 changes API or web code.
 
@@ -21,5 +21,6 @@ untested draft would look the same as a tested pull request.
 
 **Consequences** — A test that reads a file as data needs a rule in `changed_areas.sh`, as
 `reportLimits.json` and the example reports have. A test that only compares imported values, without
-running code in their module, must be added to the always-run line in `run_api_tests.sh`. Without a testmon record every test runs. New test files join the third
-job, so the jobs can drift out of balance. Drafts that change code show a failed check.
+running code in their module, must be added to the always-run line in `run_api_tests.sh`. Without a testmon record every test runs. New test files join the
+`rest` group, so the jobs can drift out of balance. The halves are picked with `--deselect`, so
+related runs need `--testmon-forceselect`. Drafts that change code show a failed check.

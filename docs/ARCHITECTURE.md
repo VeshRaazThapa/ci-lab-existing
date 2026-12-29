@@ -113,8 +113,9 @@ Versions are those in the lock files.
   tests of `changed_areas.sh` and `run_api_tests.sh`.
 - Drafts run nothing else. On a draft that changes API or web code, `ci-gate` fails until it is
   marked ready, so that an untested draft can't pass for a tested pull request.
-- API tests run in three parallel jobs (`api-tests.yml`): the two `greedy` and `order`
-  route-planner files get one each, and every other file shares the third.
+- API tests run in six parallel jobs (`api-tests.yml`, `run_api_tests.sh`): the `greedy` and
+  `order` route-planner files and the rest of the tests, each group split into two halves that take
+  every other test, so new seeds and files are picked up.
 - `pytest-testmon`'s record of which code each test ran is saved after a merge into `develop`.
   Without a record (the first runs, or an expired cache) every test runs.
 - Coverage: the API must stay at 90% or more, checked after a merge into `develop` that changes it
@@ -161,6 +162,8 @@ Versions are those in the lock files.
   smoke-test the API image, because the pull request and the release already build it.
 - Draft gate (the team lead's call, not the project owner's, who may reverse it): `ci-gate` fails on
   a draft that changes API or web code and says the code is untested. Docs-only drafts pass.
+- Six test jobs (the team lead's call, not the project owner's): each group of slow API tests is
+  split in two by seed, to shorten the wait on pull requests. The test files stay as they are.
 - Checks after a merge (the team lead's call, not the project owner's): lint, types and web tests
   run there for the changed areas, as the push run did before, so that two pull requests can't
   break `develop` together unnoticed.
