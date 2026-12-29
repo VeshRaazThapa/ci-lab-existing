@@ -3,7 +3,7 @@ name: cd-develop
 # After a merge into develop. Nothing is deployed: there is no server yet.
 on:
   push:
-    branches: [develop, feat/tr-901-nightly-browser-tests]
+    branches: [develop]
 
 permissions:
   contents: read
